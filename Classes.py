@@ -3,6 +3,9 @@ from dataclasses import dataclass
 import numpy as np
 
 
+# TODO: Find a better place to put these two dataclasses
+# TODO: Add top and bottom boundaries
+# TODO: Add convection
 @dataclass
 class Material:
     name: str
@@ -10,6 +13,16 @@ class Material:
     density: float
     specific_heat: float
     is_isothermal: bool = False
+
+
+@dataclass
+class GridSpec:
+    rows: int
+    columns: int
+    dx: float = 1
+    dy: float = 2
+    dz: float = 1
+    is_transient: bool = False
 
 
 class standardCell:
@@ -23,11 +36,6 @@ class standardCell:
         self.dx = dimensions[0]
         self.dy = dimensions[1]
         self.dz = dimensions[2]
-
-        # g_left = (self.k * dy * dz) / dx
-        # g_right = (self.k * dy * dz) / dx
-        # g_up = (self.k * dx * dz) / dy
-        # g_down = (self.k * dx * dz) / dy
 
         self.conductivities = np.array([None, None, None, None])
         self.heat_generation = q_dot * self.dx * self.dy * self.dz
@@ -73,7 +81,8 @@ class standardCell:
 
 class Grid:
     def __init__(self, world_specs):
-        # TODO: Change all of this logic to make everything row, column format instead of x, y
+        # TODO: I would really like to think of some way to make this account for the
+        # boundary in a cleaner way. I really hate how it is right now
         self.row = world_specs.rows + 2
         self.column = world_specs.columns + 2
         self.dimensions = [world_specs.dx, world_specs.dy, world_specs.dz]
@@ -119,8 +128,10 @@ class Grid:
         # Draw Frame
         output = "\033[H" + "\n".join("".join(row) for row in self.grid_visual)
         print(output, end="")
-        print(f"Temperature: {self.grid[2][49].temperature}")
-        print(f"conductivities: {self.grid[2][49].conductivities}")
+        # TODO: Add cursor functionality so it will output the temperature of any cell that you click on
+        print(
+            f"\nTemperature: {self.grid[2][49].temperature}   conductivities: {self.grid[2][49].conductivities}"
+        )
 
     def add_cell(self, row1, column1, row2, column2, T_0, material, q_dot=0.0):
 
