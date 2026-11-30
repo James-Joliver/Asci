@@ -42,7 +42,7 @@ isothermal_boundary = Material(
 
 ROWS = 50
 COLUMNS = 100
-world_data = GridSpec(rows=ROWS, columns=COLUMNS, dx=1, dy=2, dz=1)
+world_data = GridSpec(rows=ROWS, columns=COLUMNS, dx=1, dy=COLUMNS / ROWS, dz=1)
 
 # Initialize Grid
 grid = Grid(world_data)
