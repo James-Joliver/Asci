@@ -88,13 +88,13 @@ class Grid:
         self.grid = [
             [
                 standardCell(0.0, insulator_material, dimensions=self.dimensions)
-                for y in range(self.row)
+                for _ in range(self.row)
             ]
-            for x in range(self.column)
+            for _ in range(self.column)
         ]
         self.grid_visual = [
-            [self.grid[x][y].visual for x in range(self.column)]
-            for y in range(self.row)
+            [self.grid[column][row].visual for column in range(self.column)]
+            for row in range(self.row)
         ]
 
         # Clear Screen
@@ -102,18 +102,18 @@ class Grid:
 
     def update_grid(self):
         # Update Each Cell
-        for x in range(1, self.column - 1):
-            for y in range(1, self.row - 1):
-                current = self.grid[x][y]
-                left = self.grid[x - 1][y]
-                right = self.grid[x + 1][y]
-                up = self.grid[x][y - 1]
-                down = self.grid[x][y + 1]
+        for column in range(1, self.column - 1):
+            for row in range(1, self.row - 1):
+                current = self.grid[column][row]
+                left = self.grid[column - 1][row]
+                right = self.grid[column + 1][row]
+                up = self.grid[column][row - 1]
+                down = self.grid[column][row + 1]
 
                 current.update(left, right, up, down)
 
                 # y and x are inversed here because of how the output is formulated
-                self.grid_visual[y][x] = current.visual
+                self.grid_visual[row][column] = current.visual
 
     def draw_grid(self):
         # Draw Frame
