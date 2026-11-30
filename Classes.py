@@ -20,17 +20,17 @@ class standardCell:
         self.visual = "#"
         self.is_isothermal = material.is_isothermal
 
-        dx = dimensions[0]
-        dy = dimensions[1]
-        dz = dimensions[2]
+        self.dx = dimensions[0]
+        self.dy = dimensions[1]
+        self.dz = dimensions[2]
 
-        g_left = (self.k * dy * dz) / dx
-        g_right = (self.k * dy * dz) / dx
-        g_up = (self.k * dx * dz) / dy
-        g_down = (self.k * dx * dz) / dy
+        # g_left = (self.k * dy * dz) / dx
+        # g_right = (self.k * dy * dz) / dx
+        # g_up = (self.k * dx * dz) / dy
+        # g_down = (self.k * dx * dz) / dy
 
-        self.conductivities = np.array([g_left, g_right, g_up, g_down])
-        self.heat_generation = q_dot * dx * dy * dz
+        self.conductivities = np.array([None, None, None, None])
+        self.heat_generation = q_dot * self.dx * self.dy * self.dz
 
     def update(self, left, right, up, down):
 
@@ -40,6 +40,12 @@ class standardCell:
             temps = np.array(
                 [left.temperature, right.temperature, up.temperature, down.temperature]
             )
+            left_G = (left.k * self.dy * self.dz) / self.dx
+            right_G = (right.k * self.dy * self.dz) / self.dx
+            up_G = (up.k * self.dx * self.dz) / self.dy
+            down_G = (down.k * self.dx * self.dz) / self.dy
+
+            self.conductivities = np.array([left_G, right_G, up_G, down_G])
 
             conduct_temp_mult = self.conductivities * temps
             self.temperature = (
@@ -47,20 +53,22 @@ class standardCell:
             ) / self.conductivities.sum()
 
         # Choose Visual
-        if self.temperature <= 15:
+        if self.temperature <= 5:
             self.visual = "."
-        elif self.temperature > 15 and self.temperature <= 30:
+        elif self.temperature > 5 and self.temperature <= 20:
             self.visual = "-"
-        elif self.temperature > 30 and self.temperature <= 45:
+        elif self.temperature > 20 and self.temperature <= 35:
             self.visual = ":"
-        elif self.temperature > 45 and self.temperature <= 60:
+        elif self.temperature > 35 and self.temperature <= 50:
             self.visual = "*"
-        elif self.temperature > 60 and self.temperature <= 75:
+        elif self.temperature > 50 and self.temperature <= 65:
             self.visual = "o"
-        elif self.temperature > 75 and self.temperature <= 90:
+        elif self.temperature > 65 and self.temperature <= 80:
             self.visual = "O"
-        elif self.temperature > 90:
+        elif self.temperature > 80 and self.temperature <= 95:
             self.visual = "0"
+        elif self.temperature > 95:
+            self.visual = "@"
 
 
 class Grid:
@@ -111,8 +119,8 @@ class Grid:
         # Draw Frame
         output = "\033[H" + "\n".join("".join(row) for row in self.grid_visual)
         print(output, end="")
-        print(f"Temperature: {self.grid[1][49].temperature}")
-        print(f"conductivities: {self.grid[1][49].conductivities}")
+        print(f"Temperature: {self.grid[2][49].temperature}")
+        print(f"conductivities: {self.grid[2][49].conductivities}")
 
     def add_cell(self, row1, column1, row2, column2, T_0, material, q_dot=0.0):
 
