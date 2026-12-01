@@ -10,8 +10,8 @@ import numpy as np
 class Material:
     name: str
     thermal_conductivity: float
-    density: float
-    specific_heat: float
+    # density: float
+    # specific_heat: float
     is_isothermal: bool = False
 
 
@@ -29,16 +29,22 @@ class standardCell:
     def __init__(self, T_0, material, dimensions, q_dot=0.0):
         self.temperature = T_0
         self.name = material.name
-        self.k = material.thermal_conductivity
         self.visual = "#"
         self.is_isothermal = material.is_isothermal
 
+        self.k = material.thermal_conductivity
         self.dx = dimensions[0]
         self.dy = dimensions[1]
         self.dz = dimensions[2]
 
-        self.conductivities = np.array([None, None, None, None])
+        self.left_G = (self.k * self.dy * self.dz) / self.dx
+        self.right_G = (self.k * self.dy * self.dz) / self.dx
+        self.up_G = (self.k * self.dx * self.dz) / self.dy
+        self.down_G = (self.k * self.dx * self.dz) / self.dy
+
         self.heat_generation = q_dot * self.dx * self.dy * self.dz
+
+        self.conductivities = np.array([None, None, None, None])
 
     def update(self, left, right, up, down):
 
@@ -53,7 +59,10 @@ class standardCell:
             up_G = (up.k * self.dx * self.dz) / self.dy
             down_G = (down.k * self.dx * self.dz) / self.dy
 
-            self.conductivities = np.array([left_G, right_G, up_G, down_G])
+            # self.conductivities = np.array(
+            #     [left.right_G, right.left_G, down.up_G, up.down_G]
+            # )
+            self.conductivities = np.array([right_G, left_G, up_G, down_G])
 
             conduct_temp_mult = self.conductivities * temps
             self.temperature = (
@@ -90,8 +99,6 @@ class Grid:
         insulator_material = Material(
             name="Perfect Insulator",
             thermal_conductivity=0.0,
-            density=0.0,
-            specific_heat=0.0,
         )
 
         self.grid = [
