@@ -9,10 +9,16 @@ import numpy as np
 @dataclass
 class Material:
     name: str
-    thermal_conductivity: float
-    # density: float
-    # specific_heat: float
+    thermal_conductivity: float | None = None
     is_isothermal: bool = False
+    is_convection: bool = False
+    convection_coef: float | None = None
+
+
+insulator_material = Material(
+    name="Perfect Insulator",
+    thermal_conductivity=0.0,
+)
 
 
 @dataclass
@@ -22,7 +28,8 @@ class GridSpec:
     dx: float = 1
     dy: float = 2
     dz: float = 1
-    is_transient: bool = False
+    above_material: Material | None = insulator_material
+    below_material: Material | None = insulator_material
 
 
 class standardCell:
@@ -32,19 +39,24 @@ class standardCell:
         self.visual = "#"
         self.is_isothermal = material.is_isothermal
 
-        self.k = material.thermal_conductivity
-        self.dx = dimensions[0]
-        self.dy = dimensions[1]
-        self.dz = dimensions[2]
+        dx = dimensions[0]
+        dy = dimensions[1]
+        dz = dimensions[2]
 
-        self.left_G = (self.k * self.dy * self.dz) / self.dx
-        self.right_G = (self.k * self.dy * self.dz) / self.dx
-        self.up_G = (self.k * self.dx * self.dz) / self.dy
-        self.down_G = (self.k * self.dx * self.dz) / self.dy
+        if material.is_convection == True:
+            conv_coef = material.convection_coef
+            self.left_G = conv_coef * dy * dz
+            self.right_G = conv_coef * dy * dz
+            self.up_G = conv_coef * dx * dz
+            self.down_G = conv_coef * dx * dz
+        else:
+            k = material.thermal_conductivity
+            self.left_G = (k * dy * dz) / dx
+            self.right_G = (k * dy * dz) / dx
+            self.up_G = (k * dx * dz) / dy
+            self.down_G = (k * dx * dz) / dy
 
-        self.heat_generation = q_dot * self.dx * self.dy * self.dz
-
-        self.conductivities = np.array([None, None, None, None])
+        self.heat_generation = q_dot * dx * dy * dz
 
     def update(self, left, right, up, down):
 
@@ -54,15 +66,10 @@ class standardCell:
             temps = np.array(
                 [left.temperature, right.temperature, up.temperature, down.temperature]
             )
-            left_G = (left.k * self.dy * self.dz) / self.dx
-            right_G = (right.k * self.dy * self.dz) / self.dx
-            up_G = (up.k * self.dx * self.dz) / self.dy
-            down_G = (down.k * self.dx * self.dz) / self.dy
 
-            # self.conductivities = np.array(
-            #     [left.right_G, right.left_G, down.up_G, up.down_G]
-            # )
-            self.conductivities = np.array([right_G, left_G, up_G, down_G])
+            self.conductivities = np.array(
+                [left.right_G, right.left_G, up.down_G, down.up_G]
+            )
 
             conduct_temp_mult = self.conductivities * temps
             self.temperature = (
@@ -96,10 +103,10 @@ class Grid:
         self.column = world_specs.columns + 2
         self.dimensions = [world_specs.dx, world_specs.dy, world_specs.dz]
 
-        insulator_material = Material(
-            name="Perfect Insulator",
-            thermal_conductivity=0.0,
-        )
+        # insulator_material = Material(
+        #     name="Perfect Insulator",
+        #     thermal_conductivity=0.0,
+        # )
 
         self.grid = [
             [
