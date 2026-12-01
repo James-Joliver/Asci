@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -28,8 +28,8 @@ class GridSpec:
     dx: float = 1
     dy: float = 2
     dz: float = 1
-    above_material: Material | None = insulator_material
-    below_material: Material | None = insulator_material
+    above_material: Material = field(default_factory=lambda: insulator_material)
+    below_material: Material = field(default_factory=lambda: insulator_material)
 
 
 class standardCell:
