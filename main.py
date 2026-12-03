@@ -13,8 +13,8 @@ air = Material(name="air", is_convection=True, convection_coef=10)
 
 
 # Initialize Grid
-ROWS = 50
-COLUMNS = 50
+ROWS = 60
+COLUMNS = 90
 world_data = GridSpec(rows=ROWS, columns=COLUMNS)
 grid = Grid(world_data)
 
@@ -32,8 +32,8 @@ probes = [
 grid.add_cell(1, 1, ROWS, COLUMNS, 50.0, aluminum)  # Fill Grid
 
 # Insulated Central heating
-# grid.add_cell(29, 29, ROWS - 29, COLUMNS - 29, 0.0, insulator)  # Insulator Center
-grid.add_cell(10, 10, ROWS - 10, COLUMNS - 10, 0.0, steel, 100.0)  # Steel Center
+# grid.add_cell(9, 9, ROWS - 9, COLUMNS - 9, 0.0, insulator)  # Insulator Center
+grid.add_cell(10, 10, ROWS - 10, COLUMNS - 10, 0.0, steel, 0.0)  # Steel Center
 
 # Diagonal
 grid.add_cell(1, COLUMNS, ROWS, COLUMNS, 100.0, aluminum, is_isothermal=True)  # R Wall
@@ -54,8 +54,9 @@ grid.add_cell(1, 1, 1, COLUMNS, 100.0, aluminum, is_isothermal=True)  # Down wal
 DRAW_INTERVAL = 1 / 30
 last_draw = time.perf_counter()
 try:
-    while True:
+    while grid.is_converged == False:
         grid.update_grid()
+
         now = time.perf_counter()
         if now - last_draw >= DRAW_INTERVAL:
             grid.draw_grid(
@@ -66,5 +67,12 @@ try:
             )
             last_draw = now
 
+    grid.draw_grid(
+        [
+            f"max temperature: {grid.max_T:.2f}  /   min temperature: {grid.min_T:.2f}",
+            "Converged!",
+        ],
+        probes,
+    )
 except KeyboardInterrupt:
     print("\nStopped")

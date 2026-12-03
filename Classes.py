@@ -30,6 +30,7 @@ class GridSpec:
     dx: float = 1
     dy: float = 1
     dz: float = 1
+    convergence_threshold: float = 0.05
     above_material: Material = field(default_factory=lambda: insulator_material)
     below_material: Material = field(default_factory=lambda: insulator_material)
 
@@ -87,6 +88,8 @@ class Grid:
         self.dimensions = [world_specs.dx, world_specs.dy, world_specs.dz]
         self.max_T = 0
         self.min_T = 0
+        self.convergence_threshold = world_specs.convergence_threshold
+        self.is_converged = False
 
         self.grid = [
             [
@@ -105,16 +108,22 @@ class Grid:
 
     def update_grid(self):
         # Update Each Cell
+        diff_sum = 0.0
 
         for column in range(1, self.column - 1):
             for row in range(1, self.row - 1):
                 current = self.grid[column][row]
+                T_p = current.temperature
                 left = self.grid[column - 1][row]
                 right = self.grid[column + 1][row]
                 up = self.grid[column][row - 1]
                 down = self.grid[column][row + 1]
 
                 current.update(left, right, up, down)
+                diff_sum += abs(T_p - current.temperature)
+
+        if diff_sum <= self.convergence_threshold:
+            self.is_converged = True
 
     def draw_grid(self, other_print=None, probes=None):
 
