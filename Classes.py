@@ -59,18 +59,18 @@ class standardCell:
         if self.is_isothermal == True:
             pass
         else:
-            temps = np.array(
-                [left.temperature, right.temperature, up.temperature, down.temperature]
+            conduct_temp_mult = (
+                left.right_G * left.temperature
+                + right.left_G * right.temperature
+                + up.down_G * up.temperature
+                + down.up_G * down.temperature
             )
 
-            self.conductivities = np.array(
-                [left.right_G, right.left_G, up.down_G, down.up_G]
-            )
+            conductivities_sum = left.right_G + right.left_G + up.down_G + down.up_G
 
-            conduct_temp_mult = self.conductivities * temps
             self.temperature = (
-                conduct_temp_mult.sum() + self.heat_generation
-            ) / self.conductivities.sum()
+                conduct_temp_mult + self.heat_generation
+            ) / conductivities_sum
 
 
 class Grid:
@@ -102,6 +102,7 @@ class Grid:
 
         self.max_T = max(num.temperature for sublist in self.grid for num in sublist)
         self.min_T = min(num.temperature for sublist in self.grid for num in sublist)
+        step = (self.max_T - self.min_T) / 9
         for column in range(1, self.column - 1):
             for row in range(1, self.row - 1):
                 current = self.grid[column][row]
@@ -116,10 +117,11 @@ class Grid:
                 self.min_T = min(current.temperature, self.min_T)
 
                 # y and x are inversed here because of how the output is formulated
-                self.grid_visual[row][column] = self._choose_visual(current.temperature)
+                self.grid_visual[row][column] = self._choose_visual(
+                    current.temperature, step
+                )
 
-    def _choose_visual(self, temp):
-        step = (self.max_T - self.min_T) / 9
+    def _choose_visual(self, temp, step):
         if step <= 0.05:
             return ".."
         if temp <= self.min_T + step:
