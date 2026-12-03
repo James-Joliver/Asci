@@ -3,14 +3,10 @@ from dataclasses import dataclass, field
 import numpy as np
 
 
-# TODO: Find a better place to put these two dataclasses
-# TODO: Add top and bottom boundaries
-# TODO: Add convection
 @dataclass
 class Material:
     name: str
     thermal_conductivity: float | None = None
-    is_isothermal: bool = False
     is_convection: bool = False
     convection_coef: float | None = None
 
@@ -26,18 +22,18 @@ class GridSpec:
     rows: int
     columns: int
     dx: float = 1
-    dy: float = 2
+    dy: float = 1
     dz: float = 1
     above_material: Material = field(default_factory=lambda: insulator_material)
     below_material: Material = field(default_factory=lambda: insulator_material)
 
 
 class standardCell:
-    def __init__(self, T_0, material, dimensions, q_dot=0.0):
+    def __init__(self, T_0, material, dimensions, q_dot=0.0, is_isothermal=False):
         self.temperature = T_0
         self.name = material.name
-        self.visual = "#"
-        self.is_isothermal = material.is_isothermal
+        self.visual = "##"
+        self.is_isothermal = is_isothermal
 
         dx = dimensions[0]
         dy = dimensions[1]
@@ -76,37 +72,15 @@ class standardCell:
                 conduct_temp_mult.sum() + self.heat_generation
             ) / self.conductivities.sum()
 
-        # Choose Visual
-        if self.temperature <= 5:
-            self.visual = "."
-        elif self.temperature > 5 and self.temperature <= 20:
-            self.visual = "-"
-        elif self.temperature > 20 and self.temperature <= 35:
-            self.visual = ":"
-        elif self.temperature > 35 and self.temperature <= 50:
-            self.visual = "*"
-        elif self.temperature > 50 and self.temperature <= 65:
-            self.visual = "o"
-        elif self.temperature > 65 and self.temperature <= 80:
-            self.visual = "O"
-        elif self.temperature > 80 and self.temperature <= 95:
-            self.visual = "0"
-        elif self.temperature > 95:
-            self.visual = "@"
-
 
 class Grid:
     def __init__(self, world_specs):
-        # TODO: I would really like to think of some way to make this account for the
-        # boundary in a cleaner way. I really hate how it is right now
+
         self.row = world_specs.rows + 2
         self.column = world_specs.columns + 2
         self.dimensions = [world_specs.dx, world_specs.dy, world_specs.dz]
-
-        # insulator_material = Material(
-        #     name="Perfect Insulator",
-        #     thermal_conductivity=0.0,
-        # )
+        self.max_T = 0
+        self.min_T = 0
 
         self.grid = [
             [
@@ -125,6 +99,9 @@ class Grid:
 
     def update_grid(self):
         # Update Each Cell
+
+        self.max_T = max(num.temperature for sublist in self.grid for num in sublist)
+        self.min_T = min(num.temperature for sublist in self.grid for num in sublist)
         for column in range(1, self.column - 1):
             for row in range(1, self.row - 1):
                 current = self.grid[column][row]
@@ -135,22 +112,56 @@ class Grid:
 
                 current.update(left, right, up, down)
 
+                self.max_T = max(current.temperature, self.max_T)
+                self.min_T = min(current.temperature, self.min_T)
+
                 # y and x are inversed here because of how the output is formulated
-                self.grid_visual[row][column] = current.visual
+                self.grid_visual[row][column] = self._choose_visual(current.temperature)
+
+    def _choose_visual(self, temp):
+        step = (self.max_T - self.min_T) / 9
+        if step <= 0.05:
+            return ".."
+        if temp <= self.min_T + step:
+            return ".."
+        elif temp > self.min_T + step and temp <= self.min_T + step * 2:
+            return "__"
+        elif temp > self.min_T + step * 2 and temp <= self.min_T + step * 3:
+            return "▁▁"
+        elif temp > self.min_T + step * 3 and temp <= self.min_T + step * 4:
+            return "▂▂"
+        elif temp > self.min_T + step * 4 and temp <= self.min_T + step * 5:
+            return "▃▃"
+        elif temp > self.min_T + step * 5 and temp <= self.min_T + step * 6:
+            return "▄▄"
+        elif temp > self.min_T + step * 6 and temp <= self.min_T + step * 7:
+            return "▅▅"
+        elif temp > self.min_T + step * 7 and temp <= self.min_T + step * 8:
+            return "▆▆"
+        elif temp > self.min_T + step * 8:
+            return "██"
+
+        return "##"
 
     def draw_grid(self):
         # Draw Frame
         output = "\033[H" + "\n".join("".join(row) for row in self.grid_visual)
         print(output, end="")
-        # TODO: Add cursor functionality so it will output the temperature of any cell that you click on
-        print(
-            f"\nTemperature: {self.grid[2][49].temperature}   conductivities: {self.grid[2][49].conductivities}"
-        )
 
-    def add_cell(self, row1, column1, row2, column2, T_0, material, q_dot=0.0):
+    def add_cell(
+        self,
+        row1,
+        column1,
+        row2,
+        column2,
+        T_0,
+        material,
+        q_dot=0.0,
+        is_isothermal=False,
+    ):
 
         for column in range(column1, column2 + 1):
             for row in range(row1, row2 + 1):
                 self.grid[column][row] = standardCell(
-                    T_0, material, self.dimensions, q_dot
+                    T_0, material, self.dimensions, q_dot, is_isothermal
                 )
