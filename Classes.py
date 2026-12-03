@@ -1,6 +1,12 @@
 from dataclasses import dataclass, field
 
-import numpy as np
+
+@dataclass
+class Probe:
+    name: str
+    row: int
+    column: int
+    visual: str = "@@"  # Make sure this is two characters to maintain propper spacing
 
 
 @dataclass
@@ -100,9 +106,6 @@ class Grid:
     def update_grid(self):
         # Update Each Cell
 
-        self.max_T = max(num.temperature for sublist in self.grid for num in sublist)
-        self.min_T = min(num.temperature for sublist in self.grid for num in sublist)
-        step = (self.max_T - self.min_T) / 9
         for column in range(1, self.column - 1):
             for row in range(1, self.row - 1):
                 current = self.grid[column][row]
@@ -113,13 +116,48 @@ class Grid:
 
                 current.update(left, right, up, down)
 
-                self.max_T = max(current.temperature, self.max_T)
-                self.min_T = min(current.temperature, self.min_T)
+    def draw_grid(self, other_print=None, probes=None):
 
-                # y and x are inversed here because of how the output is formulated
-                self.grid_visual[row][column] = self._choose_visual(
-                    current.temperature, step
-                )
+        # generate grid_visual
+        for column in range(1, self.column - 1):
+            for row in range(1, self.row - 1):
+                self.max_T = max(self.grid[column][row].temperature, self.max_T)
+                self.min_T = min(self.grid[column][row].temperature, self.min_T)
+
+        step = (self.max_T - self.min_T) / 9
+
+        for column in range(1, self.column - 1):
+            for row in range(1, self.row - 1):
+                for probe in probes:
+                    if column == probe.column and row == probe.row:
+                        self.grid_visual[row][column] = probe.visual
+                        break
+                    else:
+                        self.grid_visual[row][column] = self._choose_visual(
+                            self.grid[column][row].temperature, step
+                        )
+
+        # Draw Frame
+        probe_print = ""
+        for probe in probes:
+            probe_print = (
+                probe_print
+                + "\n"
+                + f"{probe.name} at Row {probe.row} Column {probe.column} temperature: {self.grid[probe.column][probe.row].temperature:.3f}"
+            )
+
+        other_print_full = ""
+        for string in other_print:
+            other_print_full = other_print_full + "\n" + string
+
+        output = (
+            "\033[H"
+            + "\n".join("".join(row) for row in self.grid_visual)
+            + probe_print
+            + other_print_full
+        )
+
+        print(output, end="")
 
     def _choose_visual(self, temp, step):
         if step <= 0.05:
@@ -144,19 +182,6 @@ class Grid:
             return "██"
 
         return "##"
-
-    def draw_grid(self, other_print=None):
-        # Draw Frame
-        other_print_full = ""
-        for string in other_print:
-            other_print_full = other_print_full + "\n" + string
-        output = (
-            "\033[H"
-            + "\n".join("".join(row) for row in self.grid_visual)
-            + other_print_full
-        )
-
-        print(output, end="")
 
     def add_cell(
         self,

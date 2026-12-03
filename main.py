@@ -1,6 +1,6 @@
-from Classes import Grid, GridSpec, Material
-
 import time
+
+from Classes import Grid, GridSpec, Material, Probe
 
 # ==============================================================================
 #                           Initialize
@@ -13,10 +13,17 @@ air = Material(name="air", is_convection=True, convection_coef=10)
 
 
 # Initialize Grid
-ROWS = 40
-COLUMNS = 40
+ROWS = 50
+COLUMNS = 50
 world_data = GridSpec(rows=ROWS, columns=COLUMNS)
 grid = Grid(world_data)
+
+# Create Probes
+probes = [
+    Probe("Probe1", 10, 20, "11"),
+    Probe("Probe2", 30, 10, "22"),
+    Probe("Probe3", 25, 25, "33"),
+]
 
 
 # ==============================================================================
@@ -26,7 +33,7 @@ grid.add_cell(1, 1, ROWS, COLUMNS, 50.0, aluminum)  # Fill Grid
 
 # Insulated Central heating
 # grid.add_cell(29, 29, ROWS - 29, COLUMNS - 29, 0.0, insulator)  # Insulator Center
-grid.add_cell(10, 10, ROWS - 10, COLUMNS - 10, 0.0, steel, 0.001)  # Steel Center
+grid.add_cell(10, 10, ROWS - 10, COLUMNS - 10, 0.0, steel, 100.0)  # Steel Center
 
 # Diagonal
 grid.add_cell(1, COLUMNS, ROWS, COLUMNS, 100.0, aluminum, is_isothermal=True)  # R Wall
@@ -46,27 +53,18 @@ grid.add_cell(1, 1, 1, COLUMNS, 100.0, aluminum, is_isothermal=True)  # Down wal
 # ==============================================================================
 DRAW_INTERVAL = 1 / 30
 last_draw = time.perf_counter()
-update_counter = 0
-draw_counter = 0
 try:
     while True:
         grid.update_grid()
         now = time.perf_counter()
-        update_counter += 1
         if now - last_draw >= DRAW_INTERVAL:
             grid.draw_grid(
                 [
-                    f"\nupdate counter: {update_counter}   /   draw counter: {draw_counter}",
-                    f"\nmax temperature: {grid.max_T:.2f}  /   min temperature: {grid.min_T:.2f}",
-                ]
+                    f"max temperature: {grid.max_T:.2f}  /   min temperature: {grid.min_T:.2f}",
+                ],
+                probes,
             )
             last_draw = now
-            draw_counter += 1
 
-        # print(f"\nupdate counter: {update_counter}   /   draw counter: {draw_counter}")
-        # grid.draw_grid()
-        # print(
-        #     f"\nmax temperature: {grid.max_T:.2f}  /   min temperature: {grid.min_T:.2f}"
-        # )
 except KeyboardInterrupt:
     print("\nStopped")
