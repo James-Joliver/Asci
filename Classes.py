@@ -145,9 +145,17 @@ class Grid:
 
         return "##"
 
-    def draw_grid(self):
+    def draw_grid(self, other_print=None):
         # Draw Frame
-        output = "\033[H" + "\n".join("".join(row) for row in self.grid_visual)
+        other_print_full = ""
+        for string in other_print:
+            other_print_full = other_print_full + "\n" + string
+        output = (
+            "\033[H"
+            + "\n".join("".join(row) for row in self.grid_visual)
+            + other_print_full
+        )
+
         print(output, end="")
 
     def add_cell(
