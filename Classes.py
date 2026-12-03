@@ -133,7 +133,7 @@ class Grid:
                 self.max_T = max(self.grid[column][row].temperature, self.max_T)
                 self.min_T = min(self.grid[column][row].temperature, self.min_T)
 
-        step = (self.max_T - self.min_T) / 9
+        step = (self.max_T - self.min_T) / 10
 
         # TODO: There has got to be a cleaner way to handle this logic, this is gross
         for column in range(1, self.column - 1):
@@ -179,22 +179,24 @@ class Grid:
         if step <= 0.05:
             return ".."
         if temp <= self.min_T + step:
-            return ".."
-        elif temp > self.min_T + step and temp <= self.min_T + step * 2:
             return "__"
+        elif temp > self.min_T + step and temp <= self.min_T + step * 2:
+            return ".."
         elif temp > self.min_T + step * 2 and temp <= self.min_T + step * 3:
-            return "▁▁"
+            return ",,"
         elif temp > self.min_T + step * 3 and temp <= self.min_T + step * 4:
-            return "▂▂"
+            return "▁▁"
         elif temp > self.min_T + step * 4 and temp <= self.min_T + step * 5:
-            return "▃▃"
+            return "▂▂"
         elif temp > self.min_T + step * 5 and temp <= self.min_T + step * 6:
-            return "▄▄"
+            return "▃▃"
         elif temp > self.min_T + step * 6 and temp <= self.min_T + step * 7:
-            return "▅▅"
+            return "▄▄"
         elif temp > self.min_T + step * 7 and temp <= self.min_T + step * 8:
+            return "▅▅"
+        elif temp > self.min_T + step * 8 and temp <= self.min_T + step * 9:
             return "▆▆"
-        elif temp > self.min_T + step * 8:
+        elif temp > self.min_T + step * 9:
             return "██"
 
         return "##"
