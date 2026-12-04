@@ -1,6 +1,37 @@
 import importlib
 import sys
 from pathlib import Path
+import time
+
+
+def run_loop(grid, probes):
+    DRAW_INTERVAL = 1 / 30
+    start_time = time.perf_counter()
+    last_draw = start_time
+    try:
+        while grid.is_converged == False:
+            grid.update_grid()
+
+            now = time.perf_counter()
+            if now - last_draw >= DRAW_INTERVAL:
+                grid.draw_grid(
+                    [
+                        f"max temperature: {grid.max_T:.2f}  /   min temperature: {grid.min_T:.2f}",
+                    ],
+                    probes,
+                )
+                last_draw = now
+
+        final_time = time.perf_counter() - start_time
+        grid.draw_grid(
+            [
+                f"max temperature: {grid.max_T:.2f}  /   min temperature: {grid.min_T:.2f}",
+                f"Converged! ({(final_time):.3f}s run time)",
+            ],
+            probes,
+        )
+    except KeyboardInterrupt:
+        print("\nStopped")
 
 
 def list_scenarios():
@@ -28,14 +59,13 @@ def main() -> None:
         list_scenarios()
 
         sys.exit(1)
-    if hasattr(module, "run"):
-        module.run()
-    elif hasattr(module, "main"):
-        module.main()
+    if hasattr(module, "setup"):
+        grid, probes = module.setup()
     else:
         raise AttributeError(
-            f"Scenario '{scenario_name}' must define a run() or main() function"
+            f"Scenario '{scenario_name}' must define a setup() function"
         )
+    run_loop(grid, probes)
 
 
 if __name__ == "__main__":
