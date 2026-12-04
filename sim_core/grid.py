@@ -1,9 +1,5 @@
-# from sim_core import Cell, Material
-
 from .cell import Cell
 from .models import Material
-
-# from models import Material
 
 
 insulator_material = Material(

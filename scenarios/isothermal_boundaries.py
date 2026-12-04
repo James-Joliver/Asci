@@ -1,5 +1,3 @@
-import time
-
 from materials import aluminum
 from sim_core import Grid, GridSpec, Probe
 

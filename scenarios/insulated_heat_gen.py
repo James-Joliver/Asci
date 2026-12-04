@@ -1,4 +1,4 @@
-from materials import aluminum, steel, insulator
+from materials import aluminum, insulator, steel
 from sim_core import Grid, GridSpec, Probe
 
 
