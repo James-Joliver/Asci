@@ -14,7 +14,7 @@ air = Material(name="air", is_convection=True, convection_coef=10)
 
 # Initialize Grid
 ROWS = 60
-COLUMNS = 90
+COLUMNS = 60
 world_data = GridSpec(rows=ROWS, columns=COLUMNS)
 grid = Grid(world_data)
 
@@ -52,7 +52,8 @@ grid.add_cell(1, 1, 1, COLUMNS, 100.0, aluminum, is_isothermal=True)  # Down wal
 #                              Run
 # ==============================================================================
 DRAW_INTERVAL = 1 / 30
-last_draw = time.perf_counter()
+start_time = time.perf_counter()
+last_draw = start_time
 try:
     while grid.is_converged == False:
         grid.update_grid()
@@ -67,10 +68,11 @@ try:
             )
             last_draw = now
 
+    final_time = time.perf_counter() - start_time
     grid.draw_grid(
         [
             f"max temperature: {grid.max_T:.2f}  /   min temperature: {grid.min_T:.2f}",
-            "Converged!",
+            f"Converged! ({(final_time):.3f}s run time)",
         ],
         probes,
     )
