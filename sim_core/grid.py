@@ -67,23 +67,20 @@ class Grid:
 
         step = (self.max_T - self.min_T) / 10
 
-        # TODO: There has got to be a cleaner way to handle this logic, this is gross
         for column in range(1, self.column - 1):
             for row in range(1, self.row - 1):
-                if len(probes) != 0:
-                    for probe in probes:
-                        if column == probe.column and row == probe.row:
-                            self.grid_visual[row][column] = probe.visual
-                            break
-                        else:
-                            self.grid_visual[row][column] = self._choose_visual(
-                                self.grid[column][row].temperature, step
-                            )
+                self.grid_visual[row][column] = self._choose_visual(
+                    self.grid[column][row].temperature, step
+                )
 
-                else:
-                    self.grid_visual[row][column] = self._choose_visual(
-                        self.grid[column][row].temperature, step
-                    )
+        # Place Probes
+        if probes:
+            for probe in probes:
+                if (
+                    1 <= probe.column < self.column - 1
+                    and 1 <= probe.row < self.row - 1
+                ):
+                    self.grid_visual[probe.row][probe.column] = probe.visual
 
         # Draw Frame
         probe_print = ""
