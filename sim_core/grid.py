@@ -1,0 +1,152 @@
+# from sim_core import Cell, Material
+
+from .cell import Cell
+from .models import Material
+
+# from models import Material
+
+
+insulator_material = Material(
+    name="Perfect Insulator",
+    thermal_conductivity=0.0,
+)
+
+
+class Grid:
+    def __init__(self, world_specs):
+
+        self.row = world_specs.rows + 2
+        self.column = world_specs.columns + 2
+        self.dimensions = [world_specs.dx, world_specs.dy, world_specs.dz]
+        self.max_T = 0
+        self.min_T = 0
+        self.convergence_threshold = world_specs.convergence_threshold
+        self.is_converged = False
+
+        self.grid = [
+            [
+                Cell(0.0, insulator_material, dimensions=self.dimensions)
+                for _ in range(self.row)
+            ]
+            for _ in range(self.column)
+        ]
+        self.grid_visual = [
+            [self.grid[column][row].visual for column in range(self.column)]
+            for row in range(self.row)
+        ]
+
+        # Clear Screen
+        print("\033[2J")
+
+    def update_grid(self):
+        # Update Each Cell
+        diff_sum = 0.0
+
+        for column in range(1, self.column - 1):
+            for row in range(1, self.row - 1):
+                current = self.grid[column][row]
+                T_p = current.temperature
+                left = self.grid[column - 1][row]
+                right = self.grid[column + 1][row]
+                up = self.grid[column][row - 1]
+                down = self.grid[column][row + 1]
+
+                current.update(left, right, up, down)
+                diff_sum += abs(T_p - current.temperature)
+
+        if diff_sum <= self.convergence_threshold:
+            self.is_converged = True
+
+    def draw_grid(self, other_print=None, probes=None):
+
+        # generate grid_visual
+        for column in range(1, self.column - 1):
+            for row in range(1, self.row - 1):
+                self.max_T = max(self.grid[column][row].temperature, self.max_T)
+                self.min_T = min(self.grid[column][row].temperature, self.min_T)
+
+        step = (self.max_T - self.min_T) / 10
+
+        # TODO: There has got to be a cleaner way to handle this logic, this is gross
+        for column in range(1, self.column - 1):
+            for row in range(1, self.row - 1):
+                if len(probes) != 0:
+                    for probe in probes:
+                        if column == probe.column and row == probe.row:
+                            self.grid_visual[row][column] = probe.visual
+                            break
+                        else:
+                            self.grid_visual[row][column] = self._choose_visual(
+                                self.grid[column][row].temperature, step
+                            )
+
+                else:
+                    self.grid_visual[row][column] = self._choose_visual(
+                        self.grid[column][row].temperature, step
+                    )
+
+        # Draw Frame
+        probe_print = ""
+        for probe in probes:
+            probe_print = (
+                probe_print
+                + "\n"
+                + f"{probe.name} at Row {probe.row} Column {probe.column} temperature: {self.grid[probe.column][probe.row].temperature:.3f}"
+            )
+
+        other_print_full = ""
+        for string in other_print:
+            other_print_full = other_print_full + "\n" + string
+
+        output = (
+            "\033[H"
+            + "\n".join("".join(row) for row in self.grid_visual)
+            + probe_print
+            + other_print_full
+        )
+
+        print(output, end="")
+
+    def _choose_visual(self, temp, step):
+        if step <= 0.05:
+            return ".."
+        if temp <= self.min_T + step:
+            return "__"
+        elif temp > self.min_T + step and temp <= self.min_T + step * 2:
+            return ".."
+        elif temp > self.min_T + step * 2 and temp <= self.min_T + step * 3:
+            return ",,"
+        elif temp > self.min_T + step * 3 and temp <= self.min_T + step * 4:
+            return "▁▁"
+        elif temp > self.min_T + step * 4 and temp <= self.min_T + step * 5:
+            return "▂▂"
+        elif temp > self.min_T + step * 5 and temp <= self.min_T + step * 6:
+            return "▃▃"
+        elif temp > self.min_T + step * 6 and temp <= self.min_T + step * 7:
+            return "▄▄"
+        elif temp > self.min_T + step * 7 and temp <= self.min_T + step * 8:
+            return "▅▅"
+        elif temp > self.min_T + step * 8 and temp <= self.min_T + step * 9:
+            return "▆▆"
+        elif temp > self.min_T + step * 9:
+            return "██"
+
+        return "##"
+
+    def add_cell(
+        self,
+        row1,
+        column1,
+        row2,
+        column2,
+        T_0,
+        material,
+        q_dot=0.0,
+        is_isothermal=False,
+    ):
+
+        for column in range(column1, column2 + 1):
+            for row in range(row1, row2 + 1):
+                self.grid[column][row] = Cell(
+                    T_0, material, self.dimensions, q_dot, is_isothermal
+                )
